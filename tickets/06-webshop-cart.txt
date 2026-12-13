@@ -1,0 +1,1 @@
+Allow customers to add an item to the webshop cart before checkout.

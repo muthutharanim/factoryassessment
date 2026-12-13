@@ -9,20 +9,31 @@ npm install
 npm run factory -- "Add an accessible banner to the product landing page"
 ```
 
-Give one ticket as quoted plain text. The command classifies it, selects a supported local demo operation, creates a `factory/...` Git branch, runs the test suite, and saves a JSON report in `results/`. Run successive tickets from the currently checked-out factory branch so earlier local results remain present.
+Give one ticket as quoted plain text. The command checks safety, classifies it, creates a `factory/...` Git branch, runs tests, and saves a JSON report in `results/`. Run successive tickets from the currently checked-out factory branch so earlier local results remain present.
 
 ## Internals
 
-`src/factory.js` checks for unsafe, vague, oversized, and unsupported requests; classifies against the ten brief areas; selects an allowlisted action; and runs the corresponding local stand-in in `src/demo.js`. It executes `node --test test/factory.test.js` before reporting completion. Rejected requests do not create an implementation branch and are reported with `could not complete because ...`.
+`src/factory.js` checks for unsafe, vague, oversized, and unsupported requests; classifies against the ten brief areas; and routes to the configured agent or local stand-in. It runs `npm test` and records changed files, tests, runtime, cost/tokens, and open items. Rejected requests do not create a branch and report `could not complete because X; needed: Y`.
 
-The demo has one representative action per area: page banners, content publishing, product validation, search filters, consent-gated leads, role permissions, stable document links, stock lookup, cart quantities, and security headers. These are small executable local examples, not integrations or general-purpose implementations.
+## Agent mode
+
+To let a headless coding agent handle tickets beyond the local demos, set `AGENT_CMD` to its executable and arguments, for example in PowerShell:
+
+```powershell
+$env:AGENT_CMD = "claude -p"
+npm run factory -- "Add an accessible banner to the product landing page"
+```
+
+The factory passes the ticket and safety constraints to that command on a new branch, runs `npm test`, and retries the agent once if tests fail. Evaluators should install and authenticate their own agent CLI; the factory stores no agent credentials. The ticket text is passed to the configured CLI, so use no real customer data, emails, or credentials. All PIM, CRM, ERP, login, and payment integrations must remain labelled local stand-ins.
+
+If `AGENT_CMD` is unset, the factory runs offline MOCK with one fixed demo action per area: page banners, content publishing, product validation, search filters, consent-gated leads, role permissions, stable document links, stock lookup, cart quantities, and security headers. The command states that no agent was used and identifies the demo-only operation. Unsupported actions are rejected instead of reported as implemented.
 
 ## Decisions and limits
 
-See [docs/DECISIONS.md](docs/DECISIONS.md) and [RESULTS.md](RESULTS.md). Offline MOCK is the default and has no API key or token cost. Optional `LLM_PROVIDER=openai` or `LLM_PROVIDER=anthropic` with `API_KEY` requests a short plan only; it sends the area and allowlisted action, never the ticket text, and does not generate or execute code. `LLM_MODEL` can override the provider's default model. Provider use may incur account charges; this repository never calls one unless explicitly configured.
+See [docs/DECISIONS.md](docs/DECISIONS.md) and [RESULTS.md](RESULTS.md). Offline MOCK is the default. Optional `LLM_PROVIDER=openai` or `LLM_PROVIDER=anthropic` with `API_KEY` requests a short plan only; it sends the area and allowlisted action, never the ticket text, and does not generate or execute code. `LLM_MODEL` can override the provider's default model. Provider use may incur account charges; the factory never calls one unless explicitly configured.
 
-The factory supports only the listed actions, has no production adapters, and does not merge or commit its run branches. Ticket text is recorded in local results; do not put secrets or personal data in tickets.
+The factory has no production adapters and does not merge or commit its run branches. Ticket text is recorded in local results; do not put secrets or personal data in tickets.
 
 ## Limitations
 
-This is an allowlisted local stand-in with ten fixed actions, not a general-purpose code generator or production integration. The next step would be to expand the reviewed action set and connect each action to repository-specific build and test commands; real-system adapters would require separate safety controls and explicit approval.
+Without `AGENT_CMD`, this is an allowlisted local stand-in with ten fixed actions, not a general-purpose code generator. Agent output still needs human review, and all external systems remain local stand-ins. Next, add evaluator-specific project checks and sandboxed agent permissions; add real-system adapters only with explicit safety controls and approval.

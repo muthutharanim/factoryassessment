@@ -1,0 +1,1 @@
+Validate technical fields for new products before publishing.

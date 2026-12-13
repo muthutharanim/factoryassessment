@@ -38,6 +38,36 @@ test("accessible banner ticket remains supported", () => {
   });
 });
 
+test("product-data plural tickets work and unseen actions are allowed for agents", () => {
+  assert.deepEqual(factory.evaluateTicket("Validate technical fields for new products before publishing."), {
+    status: "ready",
+    area: "product-data",
+    action: "validate"
+  });
+  assert.deepEqual(factory.evaluateTicket("Add a CSV export for product technical data.", { allowUnseen: true }), {
+    status: "ready",
+    area: "product-data",
+    action: null
+  });
+  assert.match(factory.evaluateTicket("Add a CSV export for product technical data.").needed, /AGENT_CMD/);
+});
+
+test("agent command parsing supports quoted executables", () => {
+  assert.deepEqual(factory.parseAgentCommand('"C:\\Agent Tools\\claude.exe" -p'), {
+    command: "C:\\Agent Tools\\claude.exe",
+    args: ["-p"]
+  });
+});
+
+test("agent prompt contains ticket, platform areas, and local-only constraints", () => {
+  const prompt = factory.buildAgentPrompt("Add a CSV export.", "product-data");
+  assert.match(prompt, /Add a CSV export\./);
+  assert.match(prompt, /Website & pages[\s\S]*Content[\s\S]*Product data[\s\S]*Operations & security/);
+  assert.match(prompt, /PIM, CRM, ERP, login, and payment must use local stand-ins/);
+  assert.match(prompt, /Do not send real emails or use real customer data, real credentials/);
+  assert.match(prompt, /Write or update both the implementation code and tests/);
+});
+
 test("website banner has accessible, responsive presentation metadata", () => {
   assert.deepEqual(demo.renderBanner("Demo"), { message: "Demo", ariaLive: "polite", responsive: true });
 });
