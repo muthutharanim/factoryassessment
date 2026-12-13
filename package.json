@@ -1,0 +1,13 @@
+{
+  "name": "local-software-factory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first ticket pipeline with local platform stand-ins",
+  "scripts": {
+    "factory": "node src/factory.js",
+    "test": "node --test test/factory.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
