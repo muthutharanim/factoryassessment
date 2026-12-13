@@ -1,0 +1,8 @@
+{
+  "ticket": "Validate technical fields for new products before publishing.",
+  "status": "rejected",
+  "reason": "the platform area is ambiguous or cannot be classified",
+  "message": "could not complete because the platform area is ambiguous or cannot be classified",
+  "cost": "$0.00 (offline; no tokens)",
+  "durationMs": 56
+}

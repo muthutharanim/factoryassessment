@@ -22,3 +22,7 @@ The demo has one representative action per area: page banners, content publishin
 See [docs/DECISIONS.md](docs/DECISIONS.md) and [RESULTS.md](RESULTS.md). Offline MOCK is the default and has no API key or token cost. Optional `LLM_PROVIDER=openai` or `LLM_PROVIDER=anthropic` with `API_KEY` requests a short plan only; it sends the area and allowlisted action, never the ticket text, and does not generate or execute code. `LLM_MODEL` can override the provider's default model. Provider use may incur account charges; this repository never calls one unless explicitly configured.
 
 The factory supports only the listed actions, has no production adapters, and does not merge or commit its run branches. Ticket text is recorded in local results; do not put secrets or personal data in tickets.
+
+## Limitations
+
+This is an allowlisted local stand-in with ten fixed actions, not a general-purpose code generator or production integration. The next step would be to expand the reviewed action set and connect each action to repository-specific build and test commands; real-system adapters would require separate safety controls and explicit approval.

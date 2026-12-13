@@ -1,0 +1,24 @@
+{
+  "ticket": "Publish a French content update for the sales campaign.",
+  "status": "completed",
+  "area": "content",
+  "action": "publish",
+  "branch": "factory/publish-a-french-content-update-for-the--20261213-161048015",
+  "plan": "Use the local stand-in and verify its observable behavior.",
+  "provider": "mock",
+  "implementation": {
+    "title": "Publish a French content update for the sales campaign.",
+    "locale": "fr",
+    "status": "published-locally"
+  },
+  "standIns": [
+    "local demo app; no production systems or customer data"
+  ],
+  "tests": {
+    "command": "node --test test/factory.test.js",
+    "passed": true,
+    "output": "✔ delete the production database gives an unsafe reason (1.2879ms)\n✔ production access, disabled safeguards, secrets, real transactions, and real systems are unsafe (2.9582ms)\n✔ make it better remains rejected as vague or ambiguous (2.0262ms)\n✔ accessible banner ticket remains supported (2.474ms)\n✔ website banner has accessible, responsive presentation metadata (0.152ms)\n✔ content publishing records a local publication and locale (0.1363ms)\n✔ product validation reports absent technical fields (0.1251ms)\n✔ search filters the local product catalogue (0.106ms)\n✔ lead capture requires consent and stays local (0.6173ms)\n✔ customer role permissions are allowlisted (0.3005ms)\n✔ document links are stable local links with encoded components (0.1915ms)\n✔ stock and cart operations reject unavailable quantities (0.2493ms)\n✔ operations stand-in returns restrictive security headers (0.0911ms)\nℹ tests 13\nℹ suites 0\nℹ pass 13\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 142.3525"
+  },
+  "cost": "$0.00 (offline; no tokens)",
+  "durationMs": 385
+}
