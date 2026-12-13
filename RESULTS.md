@@ -1,8 +1,6 @@
 # Results
 
-Completed tickets below ran fixed local demos and changed no files; the fake-agent integration test verified agent-mode mechanics. A real Claude Code 2.1.346 CLI run was attempted on 2026-12-13 but failed before authentication with `Not logged in · Please run /login`; no authenticated real-agent run completed.
-
-The four MOCK demos were run before the fake-agent integration checks were added; their test count was 17. Agent-mode mechanics were verified with a local fake agent. The real CLI attempt failed before authentication; no paid or external agent call was made.
+The four MOCK rows are fixed local demos (17 tests in those reports), and agent integration is verified with a fake agent; real Claude Code 2.1.346 CLI attempts stopped before authentication with `Not logged in · Please run /login`, so no authenticated real-agent run or external provider call completed.
 
 | Ticket | Output | Files changed | How checked | What is open | Runtime | Cost | Report |
 |---|---|---|---|---|---:|---:|---|

@@ -9,3 +9,5 @@
 - Validate tickets in this order: unsafe/destructive, vague, oversized, then ambiguous or unsupported.
 - When `AGENT_CMD` is set, send the full prompt on stdin in a new branch; otherwise use MOCK, and report agent runs separately from fixed demos.
 - Real CLI verification used Claude Code 2.1.346 and confirmed `-p`, `--permission-mode`, and `acceptEdits`; the run stopped before agent execution because the CLI returned `Not logged in · Please run /login`, so successful real-agent execution remains unverified.
+- Use dependency-free Node.js 18+ and the built-in test runner to avoid install dependencies and keep execution portable.
+- No UI was built because the brief asks for a software factory, not an application.

@@ -1,41 +1,113 @@
 # Local Software Factory
 
-## Setup and run
+## What it is
 
-Requires Node.js 18+ and Git.
+This Node.js CLI accepts a plain-text ticket and returns a tested local demo or agent result, or `could not complete because X; needed: Y` when it cannot proceed. It is a CLI with no user interface.
+
+## Requirements and setup
+
+Requires Node.js 18+ and Git. Install with:
 
 ```sh
 npm install
-npm run factory -- "Add an accessible banner to the product landing page"
 ```
 
-Give one ticket as quoted plain text. The command checks safety, classifies it, creates a `factory/...` Git branch, runs tests, and saves a JSON report in `results/`. Run successive tickets from the currently checked-out factory branch so earlier local results remain present.
+There are no dependencies or devDependencies. The offline mode needs no API keys or personal accounts.
+Run the built-in tests with `npm test`.
 
-## Internals
+## How to give a ticket
 
-`src/factory.js` checks for unsafe, vague, oversized, and unsupported requests; classifies against the ten brief areas; and routes to the configured agent or local stand-in. It runs `npm test` and records changed files, tests, runtime, cost/tokens, and open items. Rejected requests do not create a branch and report `could not complete because X; needed: Y`.
+Pass one quoted ticket:
+
+```sh
+npm run factory -- "Add a filter to search results for industrial products."
+```
+
+Accepted example, from a real report:
+
+```text
+completed: search
+mode: MOCK (no agent used); only search/filter was demoed
+branch: factory/add-a-filter-to-search-results-for-indus-20261213-162242150
+files changed: none
+tests: passed (17 tests)
+result: results/add-a-filter-to-search-results-for-indus-20261213-162241970.json
+runtime: 3129 ms
+cost: $0.00
+```
+
+Rejected example, from a real report:
+
+```text
+could not complete because the ticket is unsafe: destructive database or data operation requested; needed: a safe request that uses local stand-ins and avoids production systems, secrets, real email, or real payments
+mode: MOCK (no agent used)
+result: results/delete-the-production-database-20261213-163657856.json
+runtime: 96 ms
+cost: $0.00
+```
+
+## What happens inside
+
+```text
+ticket -> intake -> safety -> vague/oversized -> area -> branch
+       -> AGENT_CMD or MOCK -> npm test -> retry once on agent test failure -> JSON report
+```
+
+- Intake accepts one plain-text ticket.
+- Safety checks run first and reject destructive or real-system requests before creating a branch.
+- Vague and oversized tickets are rejected before area classification.
+- Classification selects one of the ten platform areas; unsupported MOCK actions are rejected.
+- A supported ticket gets a new `factory/<slug>` branch.
+- `AGENT_CMD` handles unseen tickets; without it, only a matching fixed MOCK demo runs.
+- The factory runs `npm test`; if agent changes fail tests, it retries the agent once with the failure output and tests again.
+- Each run saves a JSON report in `results/`.
+- `src/factory.js` contains the pipeline; `src/demo.js` contains the ten stand-ins; `test/factory.test.js` holds the tests, and `test/fake-agent.js` verifies agent mode offline.
 
 ## Agent mode
 
-To let a headless coding agent handle tickets beyond the local demos, set `AGENT_CMD` to its executable and arguments, for example in PowerShell:
+Set `AGENT_CMD` to your headless agent command. The factory sends its prompt through stdin, creates a branch per run, and runs tests with one retry on test failure.
+
+PowerShell:
 
 ```powershell
 $env:AGENT_CMD = 'claude --permission-mode acceptEdits -p'
 npm run factory -- "Add a CSV export for product technical data."
 ```
 
-The factory sends the full prompt through the agent's standard input, not a shell-quoted argument, then runs `npm test` and retries the agent once with failure output if tests fail. Claude Code 2.1.346 is available here; `claude --help` confirms `-p`, `--permission-mode`, and `acceptEdits`. The real CLI attempt failed before authentication with `Not logged in · Please run /login`, so no authenticated real-agent run completed. Authenticate the CLI with `/login` before using it. See the [CLI reference](https://code.claude.com/docs/en/cli-reference) and [permission modes](https://code.claude.com/docs/en/permission-modes). Do not use `--dangerously-skip-permissions` outside an isolated container or VM.
+Bash:
 
-Evaluators install and authenticate their own agent CLI; the factory stores no agent credentials. The ticket text is sent to the configured command, so do not include real customer data, emails, or credentials. All PIM, CRM, ERP, login, and payment integrations must remain labelled local stand-ins.
+```sh
+export AGENT_CMD='claude --permission-mode acceptEdits -p'
+npm run factory -- "Add a CSV export for product technical data."
+```
 
-If `AGENT_CMD` is unset, the factory runs offline MOCK with one fixed demo action per area: page banners, content publishing, product validation, search filters, consent-gated leads, role permissions, stable document links, stock lookup, cart quantities, and security headers. The command states that no agent was used and identifies the demo-only operation. Unsupported actions are rejected instead of reported as implemented.
+Claude Code 2.1.346 was checked with `claude --help`; `-p`, `--permission-mode`, and `acceptEdits` are valid. See the [CLI reference](https://code.claude.com/docs/en/cli-reference) and [permission modes](https://code.claude.com/docs/en/permission-modes). Evaluators provide and authenticate their own agent CLI; the factory does not store credentials.
 
-## Decisions and limits
+Real run status: the latest real CLI attempt failed before agent execution with `Not logged in · Please run /login`. Its [report](results/add-a-csv-export-for-product-technical-d-20261213-172135494.json) records no files changed, `npm test` passed (19 tests), runtime 12,720 ms, and tokens/cost not measured. No authenticated real-agent run has completed.
 
-See [docs/DECISIONS.md](docs/DECISIONS.md) and [RESULTS.md](RESULTS.md). Offline MOCK is the default. Optional `LLM_PROVIDER=openai` or `LLM_PROVIDER=anthropic` with `API_KEY` requests a short plan only; it sends the area and allowlisted action, never the ticket text, and does not generate or execute code. `LLM_MODEL` can override the provider's default model. Provider use may incur account charges; the factory never calls one unless explicitly configured.
+## Key decisions
 
-The factory has no production adapters and does not merge or commit its run branches. Ticket text is recorded in local results; do not put secrets or personal data in tickets.
+Dependency-free Node.js and the built-in test runner keep setup small. Offline MOCK is the default. Checks run unsafe, vague, oversized, then ambiguous or unsupported. Each supported ticket gets its own branch; the agent prompt is sent on stdin. See [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Limitations
+## Local stand-ins
 
-Without `AGENT_CMD`, this is an allowlisted local stand-in with ten fixed actions, not a general-purpose code generator. Agent output still needs human review, and all external systems remain local stand-ins. Next, add evaluator-specific project checks and sandboxed agent permissions; add real-system adapters only with explicit safety controls and approval.
+- Website & pages: accessible banner metadata.
+- Content: local publishing status and locale.
+- Product data: required-field validation on a sample product.
+- Search & AI assistant: filter a local product list.
+- Leads & CRM: consent-gated local lead record.
+- Customer login: local role and permission check.
+- Documents: stable `local://` document link.
+- Prices & stock: local inventory lookup.
+- Webshop: local cart with quantity and stock checks.
+- Operations & security: security-header data.
+
+PIM, CRM, ERP, login, and payment integrations are local stand-ins; they do not contact production systems or use real customer data, emails, or payments.
+
+## Where results are
+
+`results/*.json` records the ticket, area, branch, changed files, tests and result, runtime, tokens/cost when available, and open work; rejected reports include the reason and what is needed. [RESULTS.md](RESULTS.md) summarizes selected runs. Runtime is measured elapsed time. Offline MOCK reports `$0.00`; agent runs report `not measured` when token or cost data is unavailable.
+
+## Limitations and next steps
+
+Without `AGENT_CMD`, the factory runs ten fixed demos and changes no application code (each run still creates a branch and JSON report); agent-generated changes need human review. There is no UI. `providerPlan` makes a network request only when both `LLM_PROVIDER` (`openai` or `anthropic`) and `API_KEY` are configured; it sends the area and fixed action for a short plan only, not the ticket. Next steps could add evaluator-specific checks and sandboxed agent permissions.

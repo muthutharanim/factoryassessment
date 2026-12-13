@@ -1,0 +1,32 @@
+{
+  "ticket": "Add a CSV export for product technical data.",
+  "status": "failed",
+  "area": "product-data",
+  "branch": "factory/add-a-csv-export-for-product-technical-d-20261213-172135618",
+  "filesChanged": [],
+  "testsRun": [
+    "npm test"
+  ],
+  "testResult": "passed (19 tests)",
+  "testAttempts": [
+    {
+      "command": "npm test",
+      "passed": true,
+      "count": 19,
+      "error": null,
+      "output": "> local-software-factory@1.0.0 test\n> node --test test/factory.test.js\n\n✔ delete the production database gives an unsafe reason (17.6632ms)\n✔ production access, disabled safeguards, secrets, real transactions, and real systems are unsafe (2.2594ms)\n✔ make it better remains rejected as vague or ambiguous (1.2553ms)\n✔ accessible banner ticket remains supported (2.0482ms)\n✔ product-data plural tickets work and unseen actions are allowed for agents (0.6004ms)\n✔ agent command parsing supports quoted executables (0.2343ms)\n✔ agent backend can run a headless local command with the prompt (704.4701ms)\n✔ fake agent writes a file, runs npm test, and is reported on its branch (3120.8523ms)\n✔ failing agent is reported without success (3171.2432ms)\n✔ agent prompt contains ticket, platform areas, and local-only constraints (0.4072ms)\n✔ website banner has accessible, responsive presentation metadata (0.1352ms)\n✔ content publishing records a local publication and locale (0.0796ms)\n✔ product validation reports absent technical fields (0.1119ms)\n✔ search filters the local product catalogue (0.0766ms)\n✔ lead capture requires consent and stays local (0.8484ms)\n✔ customer role permissions are allowlisted (0.1047ms)\n✔ document links are stable local links with encoded components (0.7118ms)\n✔ stock and cart operations reject unavailable quantities (0.1844ms)\n✔ operations stand-in returns restrictive security headers (0.0777ms)\nℹ tests 19\nℹ suites 0\nℹ pass 19\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 7135.0374"
+    }
+  ],
+  "runtimeMs": 12720,
+  "tokens": "not measured",
+  "cost": "not measured",
+  "open": "a working agent command that can finish the ticket successfully",
+  "message": "could not complete because the agent failed; needed: a working agent command that can finish the ticket successfully",
+  "mode": "AGENT_CMD",
+  "agent": {
+    "used": true,
+    "attempts": 1,
+    "exitCode": 1,
+    "error": null
+  }
+}
