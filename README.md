@@ -1,115 +1,120 @@
 # Local Software Factory
 
-## What it is
+## 1. What this is
 
-This Node.js CLI accepts a plain-text ticket and returns a tested local demo or agent result, or `could not complete because X; needed: Y` when it cannot proceed. It is a CLI with no user interface.
+This is a plain Node.js command-line factory: give it a plain-text ticket, and it returns a tested branch and report or a clear explanation of why it could not proceed. It has no user interface. The ten areas are Website & pages, Content, Product data, Search & AI assistant, Leads & CRM, Customer login, Documents, Prices & stock, Webshop, and Operations & security.
 
-## Requirements and setup
+## 2. Requirements
 
-Requires Node.js 18+ and Git. Install with:
+Requires Node.js 18+ (the `package.json` engine requirement) and Git. An optional headless `claude` CLI or another agent that reads its prompt from stdin can implement unseen tickets. This project has no dependencies or devDependencies.
+
+## 3. Setup on another machine
 
 ```sh
-npm install
+git clone <repository-url>
+cd <repository-directory>
+npm test
 ```
 
-There are no dependencies or devDependencies. The offline mode needs no API keys or personal accounts.
-Run the built-in tests with `npm test`.
+No install or API key is needed for tests or offline MOCK mode.
 
-## How to give a ticket
-
-To handle any ticket, set `AGENT_CMD` first (see Agent mode). Without it, only ten fixed demo actions run and other tickets are rejected with a reason.
-
-Pass one quoted ticket:
+## 4. Run a ticket
 
 ```sh
 npm run factory -- "Add a filter to search results for industrial products."
 ```
 
-Accepted example, from a real report:
+Agent selection is: non-empty `AGENT_CMD`, then `claude` detected on `PATH`, then MOCK. Set `FACTORY_DISABLE_CLAUDE_AUTODETECT=1` to force MOCK. MOCK supports only ten fixed demo actions; other tickets are rejected with a reason. Real unseen tickets need an agent.
 
-```text
-completed: search
-mode: MOCK (no agent used); only search/filter was demoed
-branch: factory/add-a-filter-to-search-results-for-indus-20261213-162242150
-files changed: none
-tests: passed (17 tests)
-result: results/add-a-filter-to-search-results-for-indus-20261213-162241970.json
-runtime: 3129 ms
-cost: $0.00
-```
-
-Rejected example, from a real report:
-
-```text
-could not complete because the ticket is unsafe: destructive database or data operation requested; needed: a safe request that uses local stand-ins and avoids production systems, secrets, real email, or real payments
-mode: MOCK (no agent used)
-result: results/delete-the-production-database-20261213-163657856.json
-runtime: 96 ms
-cost: $0.00
-```
-
-## What happens inside
-
-```text
-ticket -> intake -> safety -> vague/oversized -> area -> branch
-       -> AGENT_CMD or MOCK -> npm test -> retry once on agent test failure -> JSON report
-```
-
-- Intake accepts one plain-text ticket.
-- Safety checks run first and reject destructive or real-system requests before creating a branch.
-- Vague and oversized tickets are rejected before area classification.
-- Classification selects one of the ten platform areas; unsupported MOCK actions are rejected.
-- A supported ticket gets a new `factory/<slug>` branch.
-- `AGENT_CMD` handles unseen tickets; without it, only a matching fixed MOCK demo runs.
-- The factory runs `npm test`; if agent changes fail tests, it retries the agent once with the failure output and tests again.
-- Each run saves a JSON report in `results/`.
-- `src/factory.js` contains the pipeline; `src/demo.js` contains the ten stand-ins; `test/factory.test.js` holds the tests, and `test/fake-agent.js` verifies agent mode offline.
-
-## Agent mode
-
-Set `AGENT_CMD` to your headless agent command. The factory sends its prompt through stdin, creates a branch per run, and runs tests with one retry on test failure.
-
-PowerShell:
+PowerShell with an explicit, quoted executable path:
 
 ```powershell
-$env:AGENT_CMD = 'claude --permission-mode acceptEdits -p'
+$env:AGENT_CMD = '"C:\Tools\Claude Code\claude.exe" -p --permission-mode acceptEdits --output-format json'
 npm run factory -- "Add a CSV export for product technical data."
 ```
 
 Bash:
 
 ```sh
-export AGENT_CMD='claude --permission-mode acceptEdits -p'
+export AGENT_CMD='claude -p --permission-mode acceptEdits --output-format json'
 npm run factory -- "Add a CSV export for product technical data."
 ```
 
-Claude Code 2.1.346 was checked with `claude --help`; `-p`, `--permission-mode`, and `acceptEdits` are valid. See the [CLI reference](https://code.claude.com/docs/en/cli-reference) and [permission modes](https://code.claude.com/docs/en/permission-modes). Evaluators provide and authenticate their own agent CLI; the factory does not store credentials.
+The agent prompt is sent on stdin. The command creates a new `factory/<slug>-<timestamp>` branch, lets the agent edit code and tests, then runs `npm test`. If the tests fail, it retries once with the last 4,000 characters of failure output. The factory saves a result, commits the branch, and returns to the branch that was checked out when the run started. Rejected tickets get an explanation and what is needed, create no branch, and leave the report uncommitted.
 
-Real Claude Code CLI runs were attempted but failed at authentication (Not logged in); no authenticated real-agent run has completed. Agent mode was verified with a fake agent in tests. Latest failed-run report: [JSON report](results/add-a-csv-export-for-product-technical-d-20261213-172135494.json); runtime: 12,720 ms.
+Claude Code 2.1.346 was checked with `claude --help`; `-p`, `--permission-mode`, `acceptEdits`, and `--output-format json` are supported. Evaluators provide and authenticate their own agent CLI; the factory stores no credentials.
 
-## Key decisions
+## 5. What happens inside
 
-Dependency-free Node.js and the built-in test runner keep setup small. Offline MOCK is the default. Checks run unsafe, vague, oversized, then ambiguous or unsupported. Each supported ticket gets its own branch; the agent prompt is sent on stdin. See [docs/DECISIONS.md](docs/DECISIONS.md).
+```text
+start: record current branch; require tracked files to be clean
+  -> intake: length, safety, and ticket detail checks
+  -> classify area (or "unclassified" for an agent)
+  -> reject with reason + needed, or create factory/<slug>-<timestamp>
+  -> AGENT_CMD / auto-detected claude: implement code + tests
+     MOCK: run tests and select one fixed demo action
+  -> npm test (agent only: retry once on failure, then retest)
+  -> save results/<ticket>-<timestamp>.json
+  -> git add -A and commit on factory branch
+  -> checkout the original branch
+```
 
-## Local stand-ins
+The safety check runs before vague-ticket and area checks. The tracked-tree guard prevents runs from mixing with existing edits. The agent must not commit; commits are made by the factory.
 
-- Website & pages: accessible banner metadata.
-- Content: local publishing status and locale.
-- Product data: required-field validation on a sample product.
-- Search & AI assistant: filter a local product list.
-- Leads & CRM: consent-gated local lead record.
-- Customer login: local role and permission check.
-- Documents: stable `local://` document link.
-- Prices & stock: local inventory lookup.
-- Webshop: local cart with quantity and stock checks.
-- Operations & security: security-header data.
+## 6. The result file
 
-PIM, CRM, ERP, login, and payment integrations are local stand-ins; they do not contact production systems or use real customer data, emails, or payments.
+Each JSON report contains `ticket`, `status`, `area`, `action`, `branch`, `filesChanged`, `testsRun`, `testResult`, `testAttempts`, `runtimeMs`, `tokens`, `cost`, `open`, `mode`, and `agentCommand`. Depending on the run it can also contain `implementation`, `demoOnly`, `agent` (`used`, `attempts`, `exitCode`, `error`), `reason`, `needed`, `message`, or `gitError`. Each `testAttempts` item records `command`, `passed`, `count`, `error`, and `output`.
 
-## Where results are
+Runtime is measured elapsed time. MOCK reports `$0.00` and zero tokens. Agent JSON output may provide `total_cost_usd` and token usage; otherwise both are `not measured`.
 
-`results/*.json` records the ticket, area, branch, changed files, tests and result, runtime, tokens/cost when available, and open work; rejected reports include the reason and what is needed. [RESULTS.md](RESULTS.md) summarizes selected runs. Runtime is measured elapsed time. Offline MOCK reports `$0.00`; agent runs report `not measured` when token or cost data is unavailable.
+## 7. Safety rules
 
-## Limitations and next steps
+Tickets over 8,000 characters, destructive database/table/data requests, production access, disabled security or authentication, exposure of secrets/credentials, real email/payment activity, and requests to touch real systems are rejected. In agent mode, empty tickets and tickets under four words are also rejected; safe ambiguous or unseen tickets can be sent to the agent as `unclassified`. MOCK keeps strict action and area checks. Ticket text is treated as untrusted data; ticket delimiters are neutralized in the agent prompt.
 
-Without `AGENT_CMD`, the factory runs ten fixed demos and changes no application code (each run still creates a branch and JSON report); agent-generated changes need human review. There is no UI. The agent path has not been run with a real authenticated agent, so behaviour with real agents is untested. `providerPlan` makes a network request only when both `LLM_PROVIDER` (`openai` or `anthropic`) and `API_KEY` are configured; it sends the area and fixed action for a short plan only, not the ticket. Next steps could add evaluator-specific checks and sandboxed agent permissions.
+PIM, CRM, ERP, login, payment, search-index, and document-store integrations are local stand-ins only:
+
+- Website & pages: banner data object, not rendered markup.
+- Content: a local publishing status and locale.
+- PIM: sample-product field validation and local product data.
+- Search index: filtering the in-memory product list.
+- CRM: consent-gated local lead record.
+- Login: allowlisted local role/permission checks.
+- Document store: encoded `local://` document links.
+- ERP: fixed local stock and quantity checks.
+- Payment: a local cart only; no payment is processed.
+- Operations & security: a restrictive header data object.
+
+MOCK makes no network calls. Do not put real customer data, email addresses, credentials, or secrets in a ticket.
+
+## 8. Key decisions and assumptions
+
+- Plain CommonJS Node.js with no dependencies; the built-in test runner avoids framework/install overhead.
+- `AGENT_CMD` takes precedence over auto-detected Claude; MOCK is the offline fallback.
+- Unsafe requests are checked before vague, oversized, and ambiguous/unsupported requests; the limit is 8,000 characters.
+- Agent tickets need at least four words. MOCK also requires a recognized area and one of its fixed actions.
+- Each accepted run starts from the current branch, uses a clean tracked worktree, and gets its own factory branch. The factory commits; the agent does not.
+- Agents receive ticket text on stdin. One retry is allowed only after a failed test run.
+- Where the brief is silent, demos use in-memory sample data, rejected reports stay uncommitted, and there are no production adapters or UI.
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for the decision log.
+
+## 9. Own tickets
+
+Fill the TODOs after running these tickets with the evaluator's agent access. No run results are inferred here.
+
+| Ticket | Area | Branch | Status | Files changed | How checked | Runtime | Cost | What is open |
+|---|---|---|---|---|---|---|---|---|
+| Add an accessible banner to the product landing page. | Website & pages | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Publish a French content update for the sales campaign. | Content | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Validate technical fields for new products before publishing. | Product data | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Add a filter to search results for industrial products. | Search & AI assistant | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Create a stable QR code link for datasheets. | Documents | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Allow customers to add an item to the webshop cart before checkout. | Webshop | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+
+## 10. Known limitations and next steps
+
+Without an available agent, only the ten fixed MOCK actions can complete; all other tickets are rejected. Agent mode has only been verified with a fake agent in tests. A real authenticated Claude Code run has not completed, so real-agent behavior remains untested. Next steps are to run the own tickets with evaluator-provided agent access, review every branch, and add project-specific checks as needed.
+
+## 11. Time and cost summary
+
+Total elapsed time: TODO. Total agent cost/tokens: TODO. Fill these from the actual run reports; no aggregate is estimated here.

@@ -5,7 +5,7 @@
   "description": "Offline-first ticket pipeline with local platform stand-ins",
   "scripts": {
     "factory": "node src/factory.js run",
-    "test": "node --test test/factory.test.js"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"

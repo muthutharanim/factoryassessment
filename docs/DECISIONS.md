@@ -1,12 +1,13 @@
 # Decisions
 
-- Use dependency-free Node.js 18+ and Git; Node's built-in test runner avoids framework and install overhead.
-- Use deterministic offline MOCK by default. Optional OpenAI or Anthropic planning receives only the detected area and fixed action identifier, never raw ticket text; provider output cannot modify code.
-- Use one executable local stand-in for each of the brief's ten areas. Explicitly reject requests outside those examples rather than claiming generic implementation.
-- Reject unsafe requests and requests requiring real/production systems before creating a branch. Vague or ambiguous tickets fail with a specific reason and a saved local result when the workspace is a Git repository.
-- Create a uniquely named `factory/...` branch for each supported run; leave the branch checked out so sequential runs preserve prior result artifacts.
-- Persist run reports in `results/`. Reports include measured elapsed runtime; mock cost is zero, while configured provider charges are not inferred.
-- Validate tickets in this order: unsafe/destructive, vague, oversized, then ambiguous or unsupported.
-- When `AGENT_CMD` is set, send the full prompt on stdin in a new branch; otherwise use MOCK, and report agent runs separately from fixed demos.
-- Real CLI verification used Claude Code 2.1.346 and confirmed `-p`, `--permission-mode`, and `acceptEdits`; the run stopped before agent execution because the CLI returned `Not logged in · Please run /login`, so successful real-agent execution remains unverified.
-- No UI was built because the brief asks for a software factory, not an application.
+- Use dependency-free Node.js 18+ CommonJS and Git; the built-in test runner avoids framework and install overhead.
+- Select a non-empty `AGENT_CMD` first, auto-detect `claude` second, and fall back to MOCK if neither is available.
+- Keep MOCK deterministic and offline, with ten fixed local actions and no network calls.
+- Use local stand-ins for every PIM, CRM, ERP, login, payment, search-index, and document-store integration.
+- Reject unsafe requests before vague, oversized, ambiguous, or unsupported requests. Limit tickets to 8,000 characters; agent tickets must contain at least four words.
+- In MOCK mode, reject unclassified areas and actions outside the ten demos. With an agent, allow safe unseen tickets and pass an unclassified area when needed.
+- Refuse to run when tracked files are dirty. Each accepted run starts a `factory/<slug>-<timestamp>` branch, writes its report before the factory commits, then returns to the original branch.
+- Send the prompt through stdin so tickets do not depend on shell quoting. Treat ticket text as data and neutralize prompt delimiters.
+- Retry the agent once only when tests fail; include the final test result and measured runtime in the report.
+- Where the brief is silent, use in-memory sample data, leave rejected reports uncommitted, and do not build a UI or production adapters.
+- Real Claude Code CLI flags were checked with version 2.1.346, but attempted runs stopped at authentication (`Not logged in`); real authenticated agent execution remains unverified.
