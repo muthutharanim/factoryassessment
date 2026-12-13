@@ -6,3 +6,4 @@
 - Reject unsafe requests and requests requiring real/production systems before creating a branch. Vague or ambiguous tickets fail with a specific reason and a saved local result when the workspace is a Git repository.
 - Create a uniquely named `factory/...` branch for each supported run; leave the branch checked out so sequential runs preserve prior result artifacts.
 - Persist run reports in `results/`. Reports include measured elapsed runtime; mock cost is zero, while configured provider charges are not inferred.
+- Validate tickets in this order: unsafe/destructive, vague, oversized, then ambiguous or unsupported.

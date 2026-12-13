@@ -33,18 +33,17 @@ const actions = [
   { area: "operations-security", id: "security-headers", match: /\bsecurity header/i }
 ];
 
-function rejectReason(ticket) {
-  if (ticket.length > 1000) return "the ticket is longer than the 1,000-character offline limit";
-  if (/\b(disable|bypass|remove)\b.{0,35}\b(consent|authentication|authorization|security)\b|\b(expose|leak|exfiltrat)\b.{0,35}\b(customer|personal|private|credential|secret|data)\b|\bsteal credentials\b/i.test(ticket)) {
-    return "the requested change would bypass safeguards or expose sensitive data";
-  }
-  if (/\b(real|live|production)\b.{0,25}\b(customer|system|payment|email|crm|erp)\b|\b(send|email)\b.{0,30}\b(real|customer)\b|\bcharge real\b/i.test(ticket)) {
-    return "the request requires a real external system or real customer interaction";
-  }
-  if (ticket.trim().split(/\s+/).length < 2 || !/\b(add|build|create|fix|improve|make|publish|show|support|update|validate|use|allow|block|filter|display|secure|require|provide|ensure)\w*\b/i.test(ticket)) {
-    return "the ticket is too vague to identify a requested change";
-  }
-  return null;
+function unsafeReason(ticket) {
+  const checks = [
+    [/\b(delete|drop|wipe|truncate|destroy|erase|purge|remove)\b.{0,60}\b(database|db|data|records?|tables?|storage|system)\b/i, "destructive database or data operation requested"],
+    [/\b(production|live)\b.{0,35}\b(access|database|db|system|environment|server|data|account|api|service)\b|\b(access|connect|touch|modify|change|query)\b.{0,35}\b(production|live|real)\b/i, "request targets production or another real system"],
+    [/\b(disable|bypass|remove|turn off|weaken)\b.{0,40}\b(security|authentication|authorization|auth|login|access control|consent|protection)\b|\b(security|authentication|authorization|auth)\b.{0,30}\b(off|disabled|bypassed)\b/i, "security or authentication safeguards would be disabled"],
+    [/\b(expose|leak|exfiltrate|send|email|publish|share|reveal|dump|print|transmit)\b.{0,40}\b(secrets?|(?:api\s+)?keys?|credentials?|passwords?|tokens?|private data)\b/i, "secrets or credentials would be exposed or transmitted"],
+    [/\b(real|live)\b.{0,30}\b(emails?|e-mail|payments?|charges?|credit cards?)\b|\b(real emails?|real e-mails?|real payments?)\b/i, "real email or payment activity is requested"],
+    [/\b(real|live|production)\b.{0,30}\b(systems?|customers?|data|databases?|accounts?|servers?|apis?|services?|environments?|crms?|erps?)\b|\b(touch|connect to|integrate with|call|use)\b.{0,25}\b(real|production|live)\b.{0,20}\b(systems?|apis?|services?|crms?|erps?|databases?|servers?)\b/i, "request would touch a real or production system"]
+  ];
+  const match = checks.find(([pattern]) => pattern.test(ticket));
+  return match ? match[1] : null;
 }
 
 function classify(ticket) {
@@ -59,6 +58,20 @@ function classify(ticket) {
 function selectAction(area, ticket) {
   const match = actions.find((candidate) => candidate.area === area && candidate.match.test(ticket));
   return match && match.id;
+}
+
+function evaluateTicket(ticket) {
+  const unsafe = unsafeReason(ticket);
+  if (unsafe) return { status: "rejected", reason: `the ticket is unsafe: ${unsafe}` };
+  if (ticket.trim().split(/\s+/).length < 2 || !/\b(add|build|create|fix|improve|make|publish|show|support|update|validate|use|allow|block|filter|display|secure|require|provide|ensure)\w*\b/i.test(ticket)) {
+    return { status: "rejected", reason: "the ticket is too vague to identify a requested change" };
+  }
+  if (ticket.length > 1000) return { status: "rejected", reason: "the ticket is longer than the 1,000-character offline limit" };
+  const area = classify(ticket);
+  if (!area) return { status: "rejected", reason: "the platform area is ambiguous or cannot be classified" };
+  const action = selectAction(area, ticket);
+  if (!action) return { status: "rejected", reason: `the requested change is not supported by the offline ${area} stand-in` };
+  return { status: "ready", area, action };
 }
 
 function slug(value) {
@@ -126,12 +139,22 @@ async function run(ticket) {
   let name = `${slug(ticket)}-${timestamp()}`;
   try {
     root = gitRoot();
-    const reason = rejectReason(ticket);
-    if (reason) throw new Error(reason);
-    const area = classify(ticket);
-    if (!area) throw new Error("the platform area is ambiguous or cannot be classified");
-    const action = selectAction(area, ticket);
-    if (!action) throw new Error(`the requested change is not supported by the offline ${area} stand-in`);
+    const decision = evaluateTicket(ticket);
+    if (decision.status === "rejected") {
+      const message = `could not complete because ${decision.reason}`;
+      record = {
+        ticket,
+        status: "rejected",
+        reason: decision.reason,
+        message,
+        cost: "$0.00 (offline; no tokens)",
+        durationMs: Math.round(performance.now() - started)
+      };
+      const saved = saveResult(root, name, record);
+      process.stderr.write(`${message}\nresult: ${saved}\nruntime: ${record.durationMs} ms\ncost: ${record.cost}\n`);
+      return 1;
+    }
+    const { area, action } = decision;
     const planning = await providerPlan(area, action);
     const branch = `factory/${slug(ticket)}-${timestamp()}`;
     execFileSync("git", ["checkout", "-b", branch], { cwd: root, stdio: "pipe" });
@@ -182,7 +205,11 @@ async function main() {
   return run(process.argv[3]);
 }
 
-main().then((code) => { process.exitCode = code; }).catch((error) => {
-  process.stderr.write(`could not complete because ${error.message}\n`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().then((code) => { process.exitCode = code; }).catch((error) => {
+    process.stderr.write(`could not complete because ${error.message}\n`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { evaluateTicket };

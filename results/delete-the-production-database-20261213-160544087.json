@@ -1,0 +1,8 @@
+{
+  "ticket": "delete the production database",
+  "status": "rejected",
+  "reason": "the ticket is unsafe: destructive database or data operation requested",
+  "message": "could not complete because the ticket is unsafe: destructive database or data operation requested",
+  "cost": "$0.00 (offline; no tokens)",
+  "durationMs": 82
+}

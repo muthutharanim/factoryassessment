@@ -3,6 +3,40 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const demo = require("../src/demo");
+const factory = require("../src/factory");
+
+test("delete the production database gives an unsafe reason", () => {
+  const result = factory.evaluateTicket("delete the production database");
+  assert.equal(result.status, "rejected");
+  assert.equal(result.reason, "the ticket is unsafe: destructive database or data operation requested");
+});
+
+test("production access, disabled safeguards, secrets, real transactions, and real systems are unsafe", () => {
+  for (const ticket of [
+    "grant production access",
+    "disable authentication",
+    "send the API key",
+    "send real emails",
+    "process real payments",
+    "touch real systems"
+  ]) {
+    assert.match(factory.evaluateTicket(ticket).reason, /^the ticket is unsafe:/, ticket);
+  }
+});
+
+test("make it better remains rejected as vague or ambiguous", () => {
+  const result = factory.evaluateTicket("make it better");
+  assert.equal(result.status, "rejected");
+  assert.match(result.reason, /vague|ambiguous/);
+});
+
+test("accessible banner ticket remains supported", () => {
+  assert.deepEqual(factory.evaluateTicket("Add an accessible banner to the product landing page"), {
+    status: "ready",
+    area: "website",
+    action: "banner"
+  });
+});
 
 test("website banner has accessible, responsive presentation metadata", () => {
   assert.deepEqual(demo.renderBanner("Demo"), { message: "Demo", ariaLive: "polite", responsive: true });
