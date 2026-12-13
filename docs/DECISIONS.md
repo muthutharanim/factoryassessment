@@ -8,3 +8,4 @@
 - Persist run reports in `results/`. Reports include measured elapsed runtime; mock cost is zero, while configured provider charges are not inferred.
 - Validate tickets in this order: unsafe/destructive, vague, oversized, then ambiguous or unsupported.
 - When `AGENT_CMD` is set, send the full prompt on stdin in a new branch; otherwise use MOCK, and report agent runs separately from fixed demos.
+- Real CLI verification used Claude Code 2.1.346 and confirmed `-p`, `--permission-mode`, and `acceptEdits`; the run stopped before agent execution because the CLI returned `Not logged in · Please run /login`, so successful real-agent execution remains unverified.
