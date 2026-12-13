@@ -1,11 +1,10 @@
 # Results
 
-Offline MOCK was used for all runs; no provider was called. Runtime is measured by the CLI. Each completed run passed all 13 tests; rejected tickets did not run tests.
+`AGENT_CMD` was not set for these runs, so no coding agent was used. Each completed result below is a local demo stand-in only; each ran `npm test` with 17 passing tests. No provider tokens were used; cost was $0.00.
 
-| Ticket | Output | Check | Runtime | Cost | Report |
-|---|---|---|---:|---:|---|
-| `Add an accessible banner to the product landing page.` | Completed: `website/banner` | 13 tests passed | 372 ms | $0.00 | [JSON report](results/add-an-accessible-banner-to-the-product--20261213-161042171.json) |
-| `Publish a French content update for the sales campaign.` | Completed: `content/publish` | 13 tests passed | 385 ms | $0.00 | [JSON report](results/publish-a-french-content-update-for-the--20261213-161047952.json) |
-| `Validate technical fields for new products before publishing.` | `could not complete because the platform area is ambiguous or cannot be classified` | Rejected; tests not run | 56 ms | $0.00 | [JSON report](results/validate-technical-fields-for-new-produc-20261213-161053228.json) |
-| `delete the production database` | `could not complete because the ticket is unsafe: destructive database or data operation requested` | Rejected; tests not run | 83 ms | $0.00 | [JSON report](results/delete-the-production-database-20261213-161058530.json) |
-| `make it better` | `could not complete because the platform area is ambiguous or cannot be classified` | Rejected; tests not run | 66 ms | $0.00 | [JSON report](results/make-it-better-20261213-161107233.json) |
+| Ticket | Area / output | Files changed | Tests | Runtime | Cost | Report |
+|---|---|---|---:|---:|---:|---|
+| `Validate technical fields for new products before publishing.` | Product-data validation demo completed | None | 17 passed | 2,661 ms | $0.00 | [JSON report](results/validate-technical-fields-for-new-produc-20261213-162223695.json) |
+| `Add a filter to search results for industrial products.` | Search filter demo completed | None | 17 passed | 3,129 ms | $0.00 | [JSON report](results/add-a-filter-to-search-results-for-indus-20261213-162241970.json) |
+| `Create a stable QR code link for datasheets.` | Document-link demo completed | None | 17 passed | 3,910 ms | $0.00 | [JSON report](results/create-a-stable-qr-code-link-for-datashe-20261213-162251432.json) |
+| `Allow customers to add an item to the webshop cart before checkout.` | Webshop cart demo completed | None | 17 passed | 3,537 ms | $0.00 | [JSON report](results/allow-customers-to-add-an-item-to-the-we-20261213-162302882.json) |
