@@ -17,6 +17,8 @@ Run the built-in tests with `npm test`.
 
 ## How to give a ticket
 
+To handle any ticket, set `AGENT_CMD` first (see Agent mode). Without it, only ten fixed demo actions run and other tickets are rejected with a reason.
+
 Pass one quoted ticket:
 
 ```sh
@@ -83,7 +85,7 @@ npm run factory -- "Add a CSV export for product technical data."
 
 Claude Code 2.1.346 was checked with `claude --help`; `-p`, `--permission-mode`, and `acceptEdits` are valid. See the [CLI reference](https://code.claude.com/docs/en/cli-reference) and [permission modes](https://code.claude.com/docs/en/permission-modes). Evaluators provide and authenticate their own agent CLI; the factory does not store credentials.
 
-Real run status: the latest real CLI attempt failed before agent execution with `Not logged in · Please run /login`. Its [report](results/add-a-csv-export-for-product-technical-d-20261213-172135494.json) records no files changed, `npm test` passed (19 tests), runtime 12,720 ms, and tokens/cost not measured. No authenticated real-agent run has completed.
+Real Claude Code CLI runs were attempted but failed at authentication (Not logged in); no authenticated real-agent run has completed. Agent mode was verified with a fake agent in tests. Latest failed-run report: [JSON report](results/add-a-csv-export-for-product-technical-d-20261213-172135494.json); runtime: 12,720 ms.
 
 ## Key decisions
 
@@ -110,4 +112,4 @@ PIM, CRM, ERP, login, and payment integrations are local stand-ins; they do not 
 
 ## Limitations and next steps
 
-Without `AGENT_CMD`, the factory runs ten fixed demos and changes no application code (each run still creates a branch and JSON report); agent-generated changes need human review. There is no UI. `providerPlan` makes a network request only when both `LLM_PROVIDER` (`openai` or `anthropic`) and `API_KEY` are configured; it sends the area and fixed action for a short plan only, not the ticket. Next steps could add evaluator-specific checks and sandboxed agent permissions.
+Without `AGENT_CMD`, the factory runs ten fixed demos and changes no application code (each run still creates a branch and JSON report); agent-generated changes need human review. There is no UI. The agent path has not been run with a real authenticated agent, so behaviour with real agents is untested. `providerPlan` makes a network request only when both `LLM_PROVIDER` (`openai` or `anthropic`) and `API_KEY` are configured; it sends the area and fixed action for a short plan only, not the ticket. Next steps could add evaluator-specific checks and sandboxed agent permissions.
