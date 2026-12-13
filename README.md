@@ -100,21 +100,32 @@ See [docs/DECISIONS.md](docs/DECISIONS.md) for the decision log.
 
 ## 9. Own tickets
 
-Fill the TODOs after running these tickets with the evaluator's agent access. No run results are inferred here.
+Runs with JSON reports are stored in `results/` and summarized in [RESULTS.md](RESULTS.md). The first four entries are fixed MOCK demos, not agent-built features. The Gemini CLI failure is included from the supplied run details, but no matching JSON report is present in this checkout.
 
-| Ticket | Area | Branch | Status | Files changed | How checked | Runtime | Cost | What is open |
-|---|---|---|---|---|---|---|---|---|
-| Add an accessible banner to the product landing page. | Website & pages | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Publish a French content update for the sales campaign. | Content | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Validate technical fields for new products before publishing. | Product data | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Add a filter to search results for industrial products. | Search & AI assistant | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Create a stable QR code link for datasheets. | Documents | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Allow customers to add an item to the webshop cart before checkout. | Webshop | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Ticket | Area | Mode | Status | How checked | Runtime | Cost | What is open |
+|---|---|---|---|---|---|---|---|
+| Validate technical fields for new products before publishing. | Product data | MOCK demo | Completed | `npm test` passed (17 tests) | 2,661 ms | $0.00 | Fixed local demo only; no ticket-specific code generated |
+| Add a filter to search results for industrial products. | Search | MOCK demo | Completed | `npm test` passed (17 tests) | 3,129 ms | $0.00 | Fixed local demo only |
+| Create a stable QR code link for datasheets. | Documents | MOCK demo | Completed | `npm test` passed (17 tests) | 3,910 ms | $0.00 | Fixed local demo only |
+| Allow customers to add an item to the webshop cart before checkout. | Webshop | MOCK demo | Completed | `npm test` passed (17 tests) | 3,537 ms | $0.00 | Fixed local demo only |
+| Add a CSV export for product technical data. | Product data | Agent (Claude Code 2.1.346) | Failed | Agent returned `Not logged in` | 12,720 ms | Not measured | No paid Claude account was available; no code generated |
+| Add a CSV export for product technical data. | Product data | Agent (Gemini CLI) | Failed | Agent returned `This client is no longer supported` | 11,750 ms | Not measured | Free Gemini CLI sign-in is discontinued; no code generated |
+| delete the production database | Operations | Intake | Rejected (unsafe) | Safety check; no branch created | 96 ms | $0.00 | Working as intended |
+| make it better | n/a | Intake | Rejected (ambiguous area) | Intake check; no branch created | 75 ms | $0.00 | Working as intended |
 
 ## 10. Known limitations and next steps
 
-Without an available agent, only the ten fixed MOCK actions can complete; all other tickets are rejected. Agent mode has only been verified with a fake agent in tests. A real authenticated Claude Code run has not completed, so real-agent behavior remains untested. Next steps are to run the own tickets with evaluator-provided agent access, review every branch, and add project-specific checks as needed.
+No authenticated real-agent run completed, so there is no agent-built feature to show. The Claude Code attempt failed because it was not logged in. The Gemini CLI attempt returned `This client is no longer supported` with both Google sign-in and an API key. The Claude failure has a JSON report; the Gemini failure's report is not present in this checkout.
+
+- Agent mode has been verified only with a fake agent (`test/fake-agent.js`) in integration tests. Real-agent behavior remains untested.
+- Without an agent, only the ten fixed MOCK demo actions can complete.
+- The intake safety check is not a sandbox. With `--permission-mode acceptEdits` or `--approval-mode yolo`, agent commands are not otherwise restricted.
+- Next steps: run tickets from three different areas with a working evaluator-provided agent, review each branch, and add ticket-specific checks beyond `npm test`.
+
+**For evaluators:** install and authenticate `claude` for auto-detection, or set `AGENT_CMD` to a headless agent that reads its prompt on stdin.
 
 ## 11. Time and cost summary
 
-Total elapsed time: TODO. Total agent cost/tokens: TODO. Fill these from the actual run reports; no aggregate is estimated here.
+- No successful paid or free agent run took place. Agent cost for failed attempts was not measured.
+- Total elapsed time: TODO hours; part of the window was lost to illness.
+- Runtime per run is listed above and in each report's `runtimeMs` field.
