@@ -20,11 +20,11 @@ Give one ticket as quoted plain text. The command checks safety, classifies it, 
 To let a headless coding agent handle tickets beyond the local demos, set `AGENT_CMD` to its executable and arguments, for example in PowerShell:
 
 ```powershell
-$env:AGENT_CMD = 'claude --permission-mode auto -p'
+$env:AGENT_CMD = 'claude --permission-mode acceptEdits -p'
 npm run factory -- "Add a CSV export for product technical data."
 ```
 
-The factory sends the full prompt through the agent's standard input, not a shell-quoted argument, then runs `npm test` and retries the agent once with failure output if tests fail. `claude -p` accepts a prompt from standard input. `--permission-mode auto` is Claude Code's hands-off, classifier-reviewed mode; see the [CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags) and [permission modes](https://code.claude.com/docs/en/permission-modes#common-setups). Claude Code is not installed in this workspace, so `claude --help` could not be checked locally; confirm the option with the evaluator's installed version. Do not use `--dangerously-skip-permissions` outside an isolated container or VM.
+The factory sends the full prompt through the agent's standard input, not a shell-quoted argument, then runs `npm test` and retries the agent once with failure output if tests fail. `claude -p` accepts a prompt from standard input. The exact permission flag depends on the installed Claude Code version; evaluators should run `claude --help` to confirm it. `--permission-mode acceptEdits` is the usual option for headless file edits. Claude Code is not installed in this workspace, so `claude --help` could not be checked locally; see the [CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags) and [permission modes](https://code.claude.com/docs/en/permission-modes#common-setups). Do not use `--dangerously-skip-permissions` outside an isolated container or VM.
 
 Evaluators install and authenticate their own agent CLI; the factory stores no agent credentials. The ticket text is sent to the configured command, so do not include real customer data, emails, or credentials. All PIM, CRM, ERP, login, and payment integrations must remain labelled local stand-ins.
 

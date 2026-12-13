@@ -1,5 +1,7 @@
 # Results
 
+Completed tickets here ran fixed local demos and changed no files; agent mode was verified only with a fake agent, not a real Claude Code run.
+
 The four MOCK demos were run before the fake-agent integration checks were added; their test count was 17. Agent mode was verified only with a local fake agent in tests. No paid or external agent call was made.
 
 | Ticket | Output | Files changed | How checked | What is open | Runtime | Cost | Report |
