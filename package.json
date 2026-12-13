@@ -4,7 +4,7 @@
   "private": true,
   "description": "Offline-first ticket pipeline with local platform stand-ins",
   "scripts": {
-    "factory": "node src/factory.js",
+    "factory": "node src/factory.js run",
     "test": "node --test test/factory.test.js"
   },
   "engines": {
