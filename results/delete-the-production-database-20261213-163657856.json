@@ -1,0 +1,17 @@
+{
+  "ticket": "delete the production database",
+  "status": "rejected",
+  "area": "unclassified",
+  "branch": null,
+  "filesChanged": [],
+  "testsRun": [],
+  "testResult": "not run (rejected before implementation)",
+  "runtimeMs": 96,
+  "tokens": 0,
+  "cost": "$0.00",
+  "open": "a safe request that uses local stand-ins and avoids production systems, secrets, real email, or real payments",
+  "reason": "the ticket is unsafe: destructive database or data operation requested",
+  "needed": "a safe request that uses local stand-ins and avoids production systems, secrets, real email, or real payments",
+  "message": "could not complete because the ticket is unsafe: destructive database or data operation requested; needed: a safe request that uses local stand-ins and avoids production systems, secrets, real email, or real payments",
+  "mode": "MOCK (no agent used)"
+}

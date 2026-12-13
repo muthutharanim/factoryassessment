@@ -20,11 +20,13 @@ Give one ticket as quoted plain text. The command checks safety, classifies it, 
 To let a headless coding agent handle tickets beyond the local demos, set `AGENT_CMD` to its executable and arguments, for example in PowerShell:
 
 ```powershell
-$env:AGENT_CMD = "claude -p"
-npm run factory -- "Add an accessible banner to the product landing page"
+$env:AGENT_CMD = 'claude --permission-mode auto -p'
+npm run factory -- "Add a CSV export for product technical data."
 ```
 
-The factory passes the ticket and safety constraints to that command on a new branch, runs `npm test`, and retries the agent once if tests fail. Evaluators should install and authenticate their own agent CLI; the factory stores no agent credentials. The ticket text is passed to the configured CLI, so use no real customer data, emails, or credentials. All PIM, CRM, ERP, login, and payment integrations must remain labelled local stand-ins.
+The factory sends the full prompt through the agent's standard input, not a shell-quoted argument, then runs `npm test` and retries the agent once with failure output if tests fail. `claude -p` accepts a prompt from standard input. `--permission-mode auto` is Claude Code's hands-off, classifier-reviewed mode; see the [CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags) and [permission modes](https://code.claude.com/docs/en/permission-modes#common-setups). Claude Code is not installed in this workspace, so `claude --help` could not be checked locally; confirm the option with the evaluator's installed version. Do not use `--dangerously-skip-permissions` outside an isolated container or VM.
+
+Evaluators install and authenticate their own agent CLI; the factory stores no agent credentials. The ticket text is sent to the configured command, so do not include real customer data, emails, or credentials. All PIM, CRM, ERP, login, and payment integrations must remain labelled local stand-ins.
 
 If `AGENT_CMD` is unset, the factory runs offline MOCK with one fixed demo action per area: page banners, content publishing, product validation, search filters, consent-gated leads, role permissions, stable document links, stock lookup, cart quantities, and security headers. The command states that no agent was used and identifies the demo-only operation. Unsupported actions are rejected instead of reported as implemented.
 

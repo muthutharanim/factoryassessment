@@ -1,0 +1,17 @@
+{
+  "ticket": "make it better",
+  "status": "rejected",
+  "area": "unclassified",
+  "branch": null,
+  "filesChanged": [],
+  "testsRun": [],
+  "testResult": "not run (rejected before implementation)",
+  "runtimeMs": 75,
+  "tokens": 0,
+  "cost": "$0.00",
+  "open": "a ticket that identifies one of the ten platform areas",
+  "reason": "the platform area is ambiguous or cannot be classified",
+  "needed": "a ticket that identifies one of the ten platform areas",
+  "message": "could not complete because the platform area is ambiguous or cannot be classified; needed: a ticket that identifies one of the ten platform areas",
+  "mode": "MOCK (no agent used)"
+}

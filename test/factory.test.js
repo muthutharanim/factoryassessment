@@ -2,8 +2,41 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync, spawnSync } = require("node:child_process");
 const demo = require("../src/demo");
 const factory = require("../src/factory");
+
+function createAgentFixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "factory-agent-test-"));
+  fs.mkdirSync(path.join(root, "src"), { recursive: true });
+  fs.mkdirSync(path.join(root, "test"), { recursive: true });
+  for (const file of ["package.json", "src/factory.js", "src/demo.js", "test/factory.test.js", "test/fake-agent.js"]) {
+    fs.copyFileSync(path.join(__dirname, "..", file), path.join(root, file));
+  }
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync("git", ["add", "."], { cwd: root });
+  execFileSync("git", ["-c", "user.name=Factory Test", "-c", "user.email=factory-test@example.invalid", "commit", "-m", "fixture"], { cwd: root });
+  return root;
+}
+
+function runAgentFixture(root, extraArgs) {
+  const ticket = "Add a CSV export for product technical data.";
+  const agentCommand = ["node", "test/fake-agent.js", ...extraArgs].join(" ");
+  const result = spawnSync(process.execPath, [path.join(root, "src", "factory.js"), "run", ticket], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, AGENT_CMD: agentCommand, FACTORY_SKIP_AGENT_INTEGRATION: "1" }
+  });
+  const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
+  const resultPath = output.match(/^result:\s*(.+)$/m);
+  assert.ok(resultPath, output);
+  const report = JSON.parse(fs.readFileSync(path.join(root, resultPath[1].trim()), "utf8"));
+  return { output, report, result };
+}
 
 test("delete the production database gives an unsafe reason", () => {
   const result = factory.evaluateTicket("delete the production database");
@@ -61,9 +94,45 @@ test("agent command parsing supports quoted executables", () => {
 
 test("agent backend can run a headless local command with the prompt", () => {
   const prompt = "safe test prompt";
-  const result = factory.invokeAgent("node", ["-e", "process.stdout.write(process.argv[1])", prompt], process.cwd());
+  const echoStdin = "let value = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', chunk => value += chunk); process.stdin.on('end', () => process.stdout.write(value.trimEnd()));";
+  const result = factory.invokeAgent("node", ["-e", echoStdin], prompt, process.cwd());
   assert.equal(result.exitCode, 0);
   assert.equal(result.output, prompt);
+});
+
+test("fake agent writes a file, runs npm test, and is reported on its branch", {
+  skip: process.env.FACTORY_SKIP_AGENT_INTEGRATION === "1"
+}, () => {
+  const root = createAgentFixture();
+  try {
+    const { output, report, result } = runAgentFixture(root, []);
+    assert.equal(result.status, 0, output);
+    assert.equal(report.status, "completed");
+    assert.equal(report.agent.used, true);
+    assert.match(report.branch, /^factory\//);
+    assert.ok(report.filesChanged.some((file) => file.startsWith("agent-output/") && file.endsWith(".md")));
+    assert.ok(report.testsRun.includes("npm test"));
+    assert.match(report.testResult, /^passed/);
+    assert.ok(execFileSync("git", ["branch", "--list", report.branch], { cwd: root, encoding: "utf8" }).trim());
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("failing agent is reported without success", {
+  skip: process.env.FACTORY_SKIP_AGENT_INTEGRATION === "1"
+}, () => {
+  const root = createAgentFixture();
+  try {
+    const { output, report, result } = runAgentFixture(root, ["--fail"]);
+    assert.equal(result.status, 1);
+    assert.equal(report.status, "failed");
+    assert.equal(report.agent.used, true);
+    assert.match(report.message, /^could not complete because the agent failed; needed: /);
+    assert.match(output, /could not complete because the agent failed; needed: /);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("agent prompt contains ticket, platform areas, and local-only constraints", () => {

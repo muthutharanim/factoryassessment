@@ -196,10 +196,11 @@ function processOutput(result) {
   return [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
 }
 
-function invokeAgent(command, args, root) {
+function invokeAgent(command, args, input, root) {
   const options = {
     cwd: root,
     encoding: "utf8",
+    input,
     maxBuffer: 16 * 1024 * 1024,
     timeout: 15 * 60 * 1000,
     windowsHide: true
@@ -207,7 +208,7 @@ function invokeAgent(command, args, root) {
   let result;
   if (process.platform === "win32" && !/\.(exe|com)$/i.test(command)) {
     const spec = Buffer.from(JSON.stringify({ command, args }), "utf8").toString("base64");
-    const script = `$ProgressPreference = 'SilentlyContinue'; $spec = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${spec}'))); $agentArgs = [string[]]$spec.args; & $spec.command @agentArgs; exit $LASTEXITCODE`;
+    const script = `$ProgressPreference = 'SilentlyContinue'; $spec = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${spec}'))); $agentArgs = [string[]]$spec.args; $agentPrompt = [Console]::In.ReadToEnd(); $agentPrompt | & $spec.command @agentArgs; exit $LASTEXITCODE`;
     const encodedScript = Buffer.from(script, "utf16le").toString("base64");
     result = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedScript], options);
   } else {
@@ -337,12 +338,12 @@ async function run(ticket) {
     if (agentCommandText) {
       const agentCommand = parseAgentCommand(agentCommandText);
       const prompt = buildAgentPrompt(ticket, area);
-      let agentResult = invokeAgent(agentCommand.command, [...agentCommand.args, prompt], root);
+      let agentResult = invokeAgent(agentCommand.command, agentCommand.args, prompt, root);
       testRuns.push(runNpmTest(root));
       let attempts = 1;
       if (!testRuns[0].passed) {
         const retryPrompt = `${prompt}\n\nThe previous npm test run failed. Fix the issue and update the code/tests. Failure output:\n${testRuns[0].output}`;
-        agentResult = invokeAgent(agentCommand.command, [...agentCommand.args, retryPrompt], root);
+        agentResult = invokeAgent(agentCommand.command, agentCommand.args, retryPrompt, root);
         testRuns.push(runNpmTest(root));
         attempts = 2;
       }
@@ -352,15 +353,18 @@ async function run(ticket) {
       const hasTests = files.some(isTestFile);
       let open = "Review the agent changes before merging; no real external systems were used.";
       let status = "completed";
+      let message;
       if (!finalTest.passed) {
         status = "failed";
         open = "Tests still fail after one retry; inspect the recorded test output.";
       } else if (agentResult.error || agentResult.exitCode !== 0) {
         status = "failed";
-        open = agentResult.error || `Agent exited with code ${agentResult.exitCode}.`;
+        open = "a working agent command that can finish the ticket successfully";
+        message = `could not complete because the agent failed; needed: ${open}`;
       } else if (!hasCode || !hasTests) {
         status = "failed";
-        open = "The agent must change both implementation code and test code; inspect the branch.";
+        open = "The agent must change both implementation code and test code.";
+        message = `could not complete because the agent made incomplete changes; needed: ${open}`;
       }
       record = {
         ticket,
@@ -377,6 +381,7 @@ async function run(ticket) {
         tokens: "not measured",
         cost: "not measured",
         open,
+        message,
         mode: "AGENT_CMD",
         agent: { used: true, attempts, exitCode: agentResult.exitCode, error: agentResult.error }
       };
@@ -412,6 +417,7 @@ async function run(ticket) {
       ? `mode: ${record.mode}; only ${area}/${decision.action} was demoed`
       : `mode: ${record.mode}`;
     const output = `${record.status}: ${area}\n${modeSummary}\nbranch: ${branch}\nfiles changed: ${record.filesChanged.join(", ") || "none"}\ntests: ${testSummary}\nresult: ${saved}\nruntime: ${record.runtimeMs} ms\ncost: ${record.cost}\n`;
+    if (record.message) process.stderr.write(`${record.message}\n`);
     process.stdout.write(output);
     return record.status === "completed" ? 0 : 1;
   } catch (error) {

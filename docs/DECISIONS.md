@@ -7,3 +7,4 @@
 - Create a uniquely named `factory/...` branch for each supported run; leave the branch checked out so sequential runs preserve prior result artifacts.
 - Persist run reports in `results/`. Reports include measured elapsed runtime; mock cost is zero, while configured provider charges are not inferred.
 - Validate tickets in this order: unsafe/destructive, vague, oversized, then ambiguous or unsupported.
+- When `AGENT_CMD` is set, send the full prompt on stdin in a new branch; otherwise use MOCK, and report agent runs separately from fixed demos.
