@@ -205,9 +205,9 @@ function invokeAgent(command, args, root) {
     windowsHide: true
   };
   let result;
-  if (process.platform === "win32") {
+  if (process.platform === "win32" && !/\.(exe|com)$/i.test(command)) {
     const spec = Buffer.from(JSON.stringify({ command, args }), "utf8").toString("base64");
-    const script = `$spec = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${spec}'))); $agentArgs = [string[]]$spec.args; & $spec.command @agentArgs; exit $LASTEXITCODE`;
+    const script = `$ProgressPreference = 'SilentlyContinue'; $spec = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${spec}'))); $agentArgs = [string[]]$spec.args; & $spec.command @agentArgs; exit $LASTEXITCODE`;
     const encodedScript = Buffer.from(script, "utf16le").toString("base64");
     result = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedScript], options);
   } else {
@@ -226,13 +226,21 @@ function testCount(output) {
 }
 
 function runNpmTest(root) {
-  const result = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["test"], {
+  const options = {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
-    shell: process.platform === "win32",
+    timeout: 5 * 60 * 1000,
     windowsHide: true
-  });
+  };
+  let result;
+  if (process.platform === "win32") {
+    const script = "$ProgressPreference = 'SilentlyContinue'; & npm.cmd test; exit $LASTEXITCODE";
+    const encodedScript = Buffer.from(script, "utf16le").toString("base64");
+    result = spawnSync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedScript], options);
+  } else {
+    result = spawnSync("npm", ["test"], options);
+  }
   const output = processOutput(result);
   return {
     command: "npm test",
@@ -450,4 +458,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildAgentPrompt, evaluateTicket, parseAgentCommand };
+module.exports = { buildAgentPrompt, evaluateTicket, invokeAgent, parseAgentCommand };

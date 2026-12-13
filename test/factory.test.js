@@ -59,6 +59,13 @@ test("agent command parsing supports quoted executables", () => {
   });
 });
 
+test("agent backend can run a headless local command with the prompt", () => {
+  const prompt = "safe test prompt";
+  const result = factory.invokeAgent(process.execPath, ["-e", "process.stdout.write(process.argv[1])", prompt], process.cwd());
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.output, prompt);
+});
+
 test("agent prompt contains ticket, platform areas, and local-only constraints", () => {
   const prompt = factory.buildAgentPrompt("Add a CSV export.", "product-data");
   assert.match(prompt, /Add a CSV export\./);
