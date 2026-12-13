@@ -1,0 +1,24 @@
+{
+  "ticket": "Add an accessible banner to the product landing page",
+  "status": "completed",
+  "area": "website",
+  "action": "banner",
+  "branch": "factory/add-an-accessible-banner-to-the-product--20261213-160105865",
+  "plan": "Use the local stand-in and verify its observable behavior.",
+  "provider": "mock",
+  "implementation": {
+    "message": "Add an accessible banner to the product landing page",
+    "ariaLive": "polite",
+    "responsive": true
+  },
+  "standIns": [
+    "local demo app; no production systems or customer data"
+  ],
+  "tests": {
+    "command": "node --test test/factory.test.js",
+    "passed": true,
+    "output": "✔ pipeline classifies plural product tickets and rejects unsafe or vague requests (2.5515ms)\n✔ website banner has accessible, responsive presentation metadata (1.1754ms)\n✔ content publishing records a local publication and locale (0.1109ms)\n✔ product validation reports absent technical fields (0.1093ms)\n✔ search filters the local product catalogue (0.3638ms)\n✔ lead capture requires consent and stays local (0.4268ms)\n✔ customer role permissions are allowlisted (0.1107ms)\n✔ document links are stable local links with encoded components (0.7875ms)\n✔ stock and cart operations reject unavailable quantities (0.2341ms)\n✔ operations stand-in returns restrictive security headers (0.283ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 112.2102"
+  },
+  "cost": "$0.00 (offline; no tokens)",
+  "durationMs": 601
+}

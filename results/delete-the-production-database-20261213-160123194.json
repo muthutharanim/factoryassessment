@@ -1,0 +1,7 @@
+{
+  "ticket": "delete the production database",
+  "status": "failed",
+  "reason": "the ticket is too vague to identify a requested change",
+  "message": "could not complete because the ticket is too vague to identify a requested change",
+  "durationMs": 57
+}
